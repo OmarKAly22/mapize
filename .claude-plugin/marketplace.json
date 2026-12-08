@@ -1,0 +1,12 @@
+{
+  "name": "mapize",
+  "owner": { "name": "Omar Aly" },
+  "plugins": [
+    {
+      "name": "mapize",
+      "source": "./",
+      "description": "Mapize anything: turn text, articles, history, PDFs or datasets into sourced numbers and an interactive world map.",
+      "version": "0.1.0"
+    }
+  ]
+}

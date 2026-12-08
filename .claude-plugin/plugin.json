@@ -1,0 +1,19 @@
+{
+  "name": "mapize",
+  "version": "0.1.0",
+  "description": "Mapize anything: turn text, articles, history, PDFs or datasets into sourced numbers and an interactive world map. Free, runs on your own Claude.",
+  "author": {
+    "name": "Omar Aly"
+  },
+  "license": "MIT",
+  "keywords": [
+    "map",
+    "geo",
+    "choropleth",
+    "data-visualization",
+    "arabic",
+    "rtl"
+  ],
+  "repository": "https://github.com/OmarKAly22/mapize",
+  "homepage": "https://github.com/OmarKAly22/mapize"
+}

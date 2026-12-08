@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+:root{color-scheme:light;--surface:#ffffff;--page:#f9f9f9;--ink:#191919;--ink2:#666666;--grid:#e7e7e7;--axis:#c2c2c2;--nodata:#e7e7e7;--hatch:#c2c2c2;--accent:#257de0;--ring:rgba(11,11,11,.10)}
+:root[data-theme="dark"]{color-scheme:dark;--surface:#191919;--page:#0b0b0b;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--nodata:#303030;--hatch:#474747;--accent:#338ced;--ring:rgba(255,255,255,.10)}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])){color-scheme:dark;--surface:#191919;--page:#0b0b0b;--ink:#efefef;--ink2:#9c9c9c;--grid:#303030;--axis:#474747;--nodata:#303030;--hatch:#474747;--accent:#338ced;--ring:rgba(255,255,255,.10)}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--page);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif}
+header{padding:16px 20px 8px}
+h1{margin:0;font-size:20px;font-weight:650}
+.sub{margin:2px 0 0;color:var(--ink2)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:12px;padding:8px 20px 20px}
+@media (max-width:900px){main{grid-template-columns:1fr}}
+.card{background:var(--surface);border:1px solid var(--ring);border-radius:10px;padding:12px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+select,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--axis);border-radius:6px;padding:5px 9px;cursor:pointer}
+button:hover,select:hover{border-color:var(--accent)}
+button[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+svg{width:100%;height:auto;display:block}
+.sphere{fill:var(--surface);stroke:var(--axis);stroke-width:1}
+.c{stroke:var(--surface);stroke-width:.5;vector-effect:non-scaling-stroke}
+.c:hover{stroke:var(--ink);stroke-width:1.5}
+.bub{stroke:var(--surface);stroke-width:1.5;fill-opacity:.62;cursor:default}
+.bub:hover{stroke:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-end;margin-top:8px;color:var(--ink2);font-size:12px}
+.ramp{height:10px;width:220px;border-radius:5px;border:1px solid var(--ring)}
+.ticks{display:flex;justify-content:space-between;width:220px;margin-top:2px}
+.sw{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-inline-end:5px;border:1px solid var(--ring)}
+.slider{display:flex;gap:8px;align-items:center;margin-top:8px}
+.slider input{flex:1}
+#tip{position:fixed;pointer-events:none;z-index:9;max-width:280px;background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:8px 10px;box-shadow:0 4px 18px rgba(0,0,0,.18);display:none}
+#tip b{display:block;font-size:14px}
+#tip .v{font-size:16px;font-weight:650;margin:2px 0}
+#tip .m{color:var(--ink2);font-size:12px}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border-radius:9px;border:1px solid var(--axis);color:var(--ink2);margin-inline-end:4px}
+.tag.judged{border-style:dashed}
+aside h2{font-size:13px;margin:14px 0 4px;color:var(--ink2);text-transform:uppercase;letter-spacing:.04em}
+aside h2:first-child{margin-top:0}
+aside ul{margin:0;padding-inline-start:18px}
+aside li{margin:2px 0}
+table{border-collapse:collapse;width:100%;font-size:12px}
+th,td{border-bottom:1px solid var(--grid);padding:4px 6px;text-align:start;vertical-align:top}
+th{color:var(--ink2);font-weight:600;position:sticky;top:0;background:var(--surface)}
+.tw{max-height:320px;overflow:auto;border:1px solid var(--grid);border-radius:6px}
+.rubric{white-space:pre-wrap;color:var(--ink2)}
+.muted{color:var(--ink2)}
+</style>
+</head>
+<body>
+<header><h1 id="ttl"></h1><p class="sub" id="sub"></p></header>
+<main>
+ <section class="card">
+  <div class="bar" id="bar"></div>
+  <svg id="map" role="img" xmlns="http://www.w3.org/2000/svg"></svg>
+  <div class="slider" id="slider" hidden><button id="play" type="button"></button><input id="rng" type="range" min="0" max="0" step="1"><b id="tl"></b></div>
+  <div class="legend" id="legend"></div>
+ </section>
+ <aside class="card" id="panel"></aside>
+</main>
+<div id="tip" role="tooltip"></div>
+<script>
+const DATA=__DATA_JSON__;
+const TOPO=__TOPO_JSON__;
+</script>
+<script>
+(function(){
+"use strict";
+const STR={
+ en:{shaded:"Shaded",bubbles:"Bubbles",metric:"Metric",nodata:"No data",play:"Play",pause:"Pause",sources:"Sources",unmapped:"Not on the map",method:"Method and scoring",table:"Table view",csv:"Download CSV",theme:"Theme",basis:"Basis",reported:"reported",calculated:"calculated",judged:"judged",place:"Place",value:"Value",time:"Time",source:"Source",confidence:"Confidence",other:"Other",rows:"rows",none:"None",size:"Bubble area = value",note:"Note"},
+ ar:{shaded:"تظليل",bubbles:"فقاعات",metric:"المؤشر",nodata:"لا بيانات",play:"تشغيل",pause:"إيقاف",sources:"المصادر",unmapped:"غير ظاهرة على الخريطة",method:"المنهج والتقييم",table:"عرض الجدول",csv:"تحميل CSV",theme:"المظهر",basis:"الأساس",reported:"مُبلَّغ",calculated:"محسوب",judged:"تقدير",place:"المكان",value:"القيمة",time:"الزمن",source:"المصدر",confidence:"الثقة",other:"أخرى",rows:"صف",none:"لا شيء",size:"مساحة الفقاعة = القيمة",note:"ملاحظة"}
+};
+const T=STR[DATA.meta.lang]||STR.en;
+const $=s=>document.querySelector(s);
+const NS="http://www.w3.org/2000/svg";
+const el=(tag,attrs,text)=>{const e=document.createElementNS(tag==="div"||tag==="span"||tag==="button"||tag==="select"||tag==="option"||tag==="input"||tag==="table"||tag==="tr"||tag==="td"||tag==="th"||tag==="h2"||tag==="ul"||tag==="li"||tag==="b"||tag==="a"||tag==="thead"||tag==="tbody"||tag==="p"||tag==="details"||tag==="summary"?"http://www.w3.org/1999/xhtml":NS,tag);if(attrs)for(const k in attrs)e.setAttribute(k,attrs[k]);if(text!=null)e.textContent=text;return e};
+document.documentElement.lang=DATA.meta.lang||"en";
+if(DATA.meta.rtl)document.body.dir="rtl";
+$("#ttl").textContent=DATA.meta.title;$("#sub").textContent=DATA.meta.subtitle||"";
+$("#map").setAttribute("aria-label",DATA.meta.title);
+
+/* ---------- projection: Equal Earth ---------- */
+const A1=1.340264,A2=-0.081106,A3=0.000893,A4=0.003796,M=Math.sqrt(3)/2;
+const XS=2.7066,YS=1.3174,W=1000,S=W/(2*XS),H=2*YS*S;
+function proj(lon,lat){const l=lon*Math.PI/180,p=lat*Math.PI/180,t=Math.asin(M*Math.sin(p)),t2=t*t,t6=t2*t2*t2;
+ const x=l*Math.cos(t)/(M*(A1+3*A2*t2+t6*(7*A3+9*A4*t2))),y=t*(A1+A2*t2+t6*(A3+A4*t2));return[W/2+x*S,H/2-y*S]}
+const svg=$("#map");svg.setAttribute("viewBox","0 0 "+W+" "+H.toFixed(1));
+
+/* ---------- topojson decode ---------- */
+const tr=TOPO.transform;
+const arcs=TOPO.arcs.map(a=>{let x=0,y=0;return a.map(p=>{x+=p[0];y+=p[1];return[x*tr.scale[0]+tr.translate[0],y*tr.scale[1]+tr.translate[1]]})});
+function ringPts(idx){let pts=[];for(const i of idx){let a=i<0?arcs[~i].slice().reverse():arcs[i];if(pts.length)a=a.slice(1);pts=pts.concat(a)}return pts}
+function polys(g){return g.type==="Polygon"?[g.arcs]:g.type==="MultiPolygon"?g.arcs:[]}
+function ringArea(r){let a=0;for(let i=0,n=r.length;i<n;i++){const p=r[i],q=r[(i+1)%n];a+=p[0]*q[1]-q[0]*p[1]}return a/2}
+function centroid(rs){let best=null,ba=-1;for(const r of rs){const a=Math.abs(ringArea(r));if(a>ba){ba=a;best=r}}if(!best)return null;
+ let cx=0,cy=0,A=0;for(let i=0,n=best.length;i<n;i++){const p=best[i],q=best[(i+1)%n],f=p[0]*q[1]-q[0]*p[1];A+=f;cx+=(p[0]+q[0])*f;cy+=(p[1]+q[1])*f}
+ if(Math.abs(A)<1e-9){return best[0]}return[cx/(3*A),cy/(3*A)]}
+const FEAT=new Map();
+for(const g of TOPO.objects.countries.geometries){
+ const key=g.id!=null?String(g.id):"n:"+g.properties.name;
+ const rings=[];let d="";
+ for(const poly of polys(g)){for(const r of poly){const pts=ringPts(r);rings.push(pts);d+="M"+pts.map(p=>{const q=proj(p[0],p[1]);return q[0].toFixed(1)+" "+q[1].toFixed(1)}).join("L")+"Z"}}
+ FEAT.set(key,{key,name:g.properties.name,d,cen:centroid(rings)});
+}
+
+/* ---------- palette (validated default, see references/palette.md) ---------- */
+const SEQ={light:["#cce3fd","#9dc8f7","#6aabf1","#338ced","#1b64be","#0e3d7e"],dark:["#0e3d7e","#1b64be","#338ced","#6aabf1","#9dc8f7","#cce3fd"]};
+const DIV={light:{mid:"#efefef",neg:["#84b9f3","#257de0","#0e3d7e"],pos:["#f4a6a0","#ec4647","#8c1f20"]},dark:{mid:"#383838",neg:["#1b64be","#338ced","#9dc8f7"],pos:["#a83a3b","#eb6263","#f6b3b3"]}};
+const CAT={light:["#257de0","#f47230","#00b894"],dark:["#338ced","#e76624","#00a888"]};
+const OTHER={light:"#8a8a8a",dark:"#7a7a7a"};
+let theme=null;
+const isDark=()=>theme?theme==="dark":matchMedia("(prefers-color-scheme: dark)").matches;
+const mode=()=>isDark()?"dark":"light";
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const toHex=a=>"#"+a.map(v=>Math.round(v).toString(16).padStart(2,"0")).join("");
+function lerpStops(stops,t){t=Math.max(0,Math.min(1,t));const n=stops.length-1,x=t*n,i=Math.min(n-1,Math.floor(x)),f=x-i,a=hex(stops[i]),b=hex(stops[i+1]);return toHex(a.map((v,k)=>v+(b[k]-v)*f))}
+function numColor(v,sc){if(sc.div){const P=DIV[mode()],t=Math.min(1,Math.abs(v)/sc.m);return lerpStops([P.mid].concat(v<0?P.neg:P.pos),t)}
+ return lerpStops(SEQ[mode()],sc.max===sc.min?.5:(v-sc.min)/(sc.max-sc.min))}
+
+/* ---------- state ---------- */
+const metrics=[...new Set(DATA.rows.map(r=>r.metric))];
+const st={metric:DATA.meta.metric&&metrics.includes(DATA.meta.metric)?DATA.meta.metric:metrics[0],ti:0,view:DATA.meta.type==="bubble"||DATA.meta.type==="points"?"bubble":"shaded",playing:false,timer:null};
+function mrows(m){return DATA.rows.filter(r=>r.metric===m)}
+function info(m){const rs=mrows(m),numeric=rs.every(r=>r.value===null||typeof r.value==="number");
+ const times=[...new Set(rs.map(r=>r.time).filter(Boolean))].sort();let sc=null,cats=null;
+ if(numeric){const vs=rs.map(r=>r.value).filter(v=>v!==null);if(vs.length){const min=Math.min(...vs),max=Math.max(...vs);sc=min<0&&max>0?{div:true,m:Math.max(-min,max),min,max}:{div:false,min,max}}else sc={div:false,min:0,max:1}}
+ else{const cnt={};rs.forEach(r=>{if(r.value!==null)cnt[r.value]=(cnt[r.value]||0)+1});cats=Object.keys(cnt).sort((a,b)=>cnt[b]-cnt[a])}
+ return{rs,numeric,times,sc,cats,unit:(rs.find(r=>r.unit)||{}).unit||""}}
+const fmt=v=>typeof v!=="number"?String(v):Math.abs(v)>=1000?v.toLocaleString(DATA.meta.lang==="ar"?"ar-EG":"en-US",{maximumFractionDigits:1}):String(Math.round(v*1000)/1000);
+
+/* ---------- static layers ---------- */
+const defs=el("defs");const pat=el("pattern",{id:"hatch",width:6,height:6,patternUnits:"userSpaceOnUse",patternTransform:"rotate(45)"});
+pat.appendChild(el("rect",{width:6,height:6,class:"nd"}));pat.appendChild(el("line",{x1:0,y1:0,x2:0,y2:6,class:"hl","stroke-width":1.4}));defs.appendChild(pat);svg.appendChild(defs);
+const sphere=el("path",{class:"sphere"});{const pts=[];for(let la=-90;la<=90;la+=3)pts.push(proj(180,la));for(let la=90;la>=-90;la-=3)pts.push(proj(-180,la));sphere.setAttribute("d","M"+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join("L")+"Z")}
+svg.appendChild(sphere);
+const gC=el("g");svg.appendChild(gC);const gB=el("g");svg.appendChild(gB);
+const paths=new Map();
+for(const f of FEAT.values()){const p=el("path",{d:f.d,class:"c","fill-rule":"evenodd","data-k":f.key});gC.appendChild(p);paths.set(f.key,p)}
+
+/* ---------- tooltip ---------- */
+const tip=$("#tip");
+function showTip(ev,name,row,unit){tip.textContent="";const b=el("b",null,name);tip.appendChild(b);
+ if(row&&row.value!==null){tip.appendChild(el("div",{class:"v"},fmt(row.value)+(unit?" "+unit:"")))}else tip.appendChild(el("div",{class:"m"},T.nodata));
+ if(row){const m=el("div",{class:"m"});if(row.time)m.appendChild(el("span",null,row.time+"  "));
+  if(row.basis){m.appendChild(el("span",{class:"tag "+row.basis},T[row.basis]||row.basis))}
+  if(row.confidence)m.appendChild(el("span",null,T.confidence+": "+row.confidence));tip.appendChild(m);
+  if(row.source)tip.appendChild(el("div",{class:"m"},row.source));if(row.note)tip.appendChild(el("div",{class:"m"},row.note))}
+ tip.style.display="block";moveTip(ev)}
+function moveTip(ev){const r=tip.getBoundingClientRect();let x=ev.clientX+14,y=ev.clientY+14;if(x+r.width>innerWidth-6)x=ev.clientX-r.width-14;if(y+r.height>innerHeight-6)y=ev.clientY-r.height-14;tip.style.left=Math.max(4,x)+"px";tip.style.top=Math.max(4,y)+"px"}
+const hideTip=()=>{tip.style.display="none"};
+
+/* ---------- render ---------- */
+let cur=null;
+function pick(rows,t,keyf){const m=new Map();for(const r of rows){const k=keyf(r);if(k==null)continue;if(r.time&&t&&r.time!==t)continue;if(r.time||!m.has(k))m.set(k,r)}return m}
+function render(){
+ const I=info(st.metric),t=I.times[st.ti]||null;cur=I;
+ const colorOf=r=>{if(!r||r.value===null)return null;if(I.numeric)return numColor(r.value,I.sc);const i=I.cats.indexOf(String(r.value));return i>=0&&i<3?CAT[mode()][i]:OTHER[mode()]};
+ const nd=getComputedStyle(document.documentElement);
+ pat.querySelector(".nd").setAttribute("fill",nd.getPropertyValue("--nodata").trim());pat.querySelector(".hl").setAttribute("stroke",nd.getPropertyValue("--hatch").trim());
+ const geoRows=I.rs.filter(r=>r.key&&r.lat===null);const byKey=pick(geoRows,t,r=>r.key);
+ const bubbles=st.view==="bubble";
+ for(const[k,p]of paths){const r=byKey.get(k),c=bubbles?null:colorOf(r);p.setAttribute("fill",c||(bubbles?nd.getPropertyValue("--nodata").trim():"url(#hatch)"));
+  p.onmousemove=ev=>{showTip(ev,r&&r.place?r.place:FEAT.get(k).name,r,I.unit)};p.onmouseleave=hideTip}
+ gB.textContent="";
+ const items=[];
+ if(bubbles)for(const[k,r]of byKey){const f=FEAT.get(k);if(f&&f.cen&&r.value!==null&&I.numeric)items.push({r,x:f.cen[0],y:f.cen[1],name:f.name})}
+ const ptRows=pick(I.rs.filter(r=>r.lat!==null&&r.lon!==null),t,r=>r.place+"|"+r.lat+"|"+r.lon);
+ for(const r of ptRows.values())items.push({r,x:r.lon,y:r.lat,name:r.place});
+ const maxAbs=I.numeric&&I.sc?Math.max(Math.abs(I.sc.min),Math.abs(I.sc.max))||1:1;
+ items.forEach(i=>{i.rad=i.r.value===null||!I.numeric?4:Math.max(2.5,34*Math.sqrt(Math.abs(i.r.value)/maxAbs))});
+ items.sort((a,b)=>b.rad-a.rad);
+ for(const i of items){const q=proj(i.x,i.y);const c=colorOf(i.r);
+  const bub=el("circle",{cx:q[0].toFixed(1),cy:q[1].toFixed(1),r:i.rad.toFixed(1),class:"bub",fill:c||"none"});
+  if(!c){bub.setAttribute("stroke",nd.getPropertyValue("--ink2").trim());bub.setAttribute("stroke-width",1.5)}
+  bub.onmousemove=ev=>showTip(ev,i.r.place||i.name,i.r,I.unit);bub.onmouseleave=hideTip;gB.appendChild(bub)}
+ legend(I,bubbles,items.length>0);slider(I);table(I);
+}
+function legend(I,bubbles,hasPts){const L=$("#legend");L.textContent="";
+ if(I.numeric&&I.sc){const box=el("div");let grad;
+  if(I.sc.div){const P=DIV[mode()];grad="linear-gradient(90deg,"+[P.neg[2],P.neg[1],P.neg[0],P.mid,P.pos[0],P.pos[1],P.pos[2]].join(",")+")"}
+  else grad="linear-gradient(90deg,"+SEQ[mode()].join(",")+")";
+  const lt=el("div",{dir:"ltr"});box.appendChild(lt);
+  const r=el("div",{class:"ramp"});r.style.background=grad;lt.appendChild(r);
+  const tk=el("div",{class:"ticks"});const a=I.sc.div?-I.sc.m:I.sc.min,b=I.sc.div?I.sc.m:I.sc.max;[a,(a+b)/2,b].forEach(v=>tk.appendChild(el("span",null,fmt(Math.round(v*100)/100))));lt.appendChild(tk);
+  const cap=[I.unit,(bubbles||hasPts)?T.size:""].filter(Boolean).join(" · ");if(cap)box.appendChild(el("div",null,cap));L.appendChild(box)}
+ else if(I.cats){I.cats.slice(0,3).forEach((c,i)=>{const s=el("span");const sw=el("span",{class:"sw"});sw.style.background=CAT[mode()][i];s.appendChild(sw);s.appendChild(document.createTextNode(c));L.appendChild(s)});
+  if(I.cats.length>3){const s=el("span");const sw=el("span",{class:"sw"});sw.style.background=OTHER[mode()];s.appendChild(sw);s.appendChild(document.createTextNode(T.other+" ("+(I.cats.length-3)+")"));L.appendChild(s)}}
+ const s=el("span");const sw=el("span",{class:"sw"});sw.style.background="repeating-linear-gradient(45deg,var(--nodata) 0 3px,var(--hatch) 3px 4px)";s.appendChild(sw);s.appendChild(document.createTextNode(T.nodata));L.appendChild(s)}
+function slider(I){const s=$("#slider");if(I.times.length>1){s.hidden=false;const r=$("#rng");r.max=I.times.length-1;r.value=st.ti;$("#tl").textContent=I.times[st.ti]}else s.hidden=true}
+
+/* ---------- controls ---------- */
+const bar=$("#bar");
+if(metrics.length>1){const lab=el("span",{class:"muted"},T.metric);const sel=el("select",{"aria-label":T.metric});metrics.forEach(m=>{const o=el("option",{value:m},m);if(m===st.metric)o.selected=true;sel.appendChild(o)});sel.onchange=()=>{st.metric=sel.value;st.ti=0;stop();render()};bar.appendChild(lab);bar.appendChild(sel)}
+const bS=el("button",{type:"button"},T.shaded),bB=el("button",{type:"button"},T.bubbles);
+function views(){bS.setAttribute("aria-pressed",st.view==="shaded");bB.setAttribute("aria-pressed",st.view==="bubble")}
+bS.onclick=()=>{st.view="shaded";views();render()};bB.onclick=()=>{st.view="bubble";views();render()};bar.appendChild(bS);bar.appendChild(bB);views();
+const bT=el("button",{type:"button"},T.theme);bT.onclick=()=>{theme=isDark()?"light":"dark";document.documentElement.setAttribute("data-theme",theme);render()};bar.appendChild(bT);
+function stop(){st.playing=false;clearInterval(st.timer);$("#play").textContent=T.play}
+$("#play").textContent=T.play;
+$("#play").onclick=()=>{if(st.playing){stop();return}st.playing=true;$("#play").textContent=T.pause;st.timer=setInterval(()=>{const n=cur.times.length;st.ti=(st.ti+1)%n;render()},1000)};
+$("#rng").oninput=e=>{st.ti=+e.target.value;render()};
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change",()=>{if(!theme)render()});
+
+/* ---------- side panel ---------- */
+const panel=$("#panel");
+function csvCell(v){v=v==null?"":String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+function panelStatic(){panel.textContent="";
+ const srcs={};DATA.rows.forEach(r=>{if(r.source)srcs[r.source]=(srcs[r.source]||0)+1});
+ const basisCount={};DATA.rows.forEach(r=>{if(r.basis)basisCount[r.basis]=(basisCount[r.basis]||0)+1});
+ panel.appendChild(el("h2",null,T.basis));const bp=el("p");Object.keys(basisCount).forEach(b=>bp.appendChild(el("span",{class:"tag "+b},(T[b]||b)+" · "+basisCount[b])));panel.appendChild(bp);
+ panel.appendChild(el("h2",null,T.sources));const ul=el("ul");const ks=Object.keys(srcs);if(!ks.length)ul.appendChild(el("li",{class:"muted"},T.none));ks.forEach(s=>ul.appendChild(el("li",null,s+" ("+srcs[s]+")")));panel.appendChild(ul);
+ panel.appendChild(el("h2",null,T.unmapped));const u=el("ul");if(!DATA.unmapped.length)u.appendChild(el("li",{class:"muted"},T.none));DATA.unmapped.forEach(x=>u.appendChild(el("li",null,x.place+" — "+x.reason)));panel.appendChild(u);
+ if(DATA.meta.rubric){panel.appendChild(el("h2",null,T.method));panel.appendChild(el("div",{class:"rubric"},DATA.meta.rubric))}
+ panel.appendChild(el("h2",null,T.table));
+ const wrap=el("div",{id:"tbl"});panel.appendChild(wrap);
+ const dl=el("button",{type:"button"},T.csv);dl.style.marginTop="8px";dl.onclick=()=>{const cols=["place","code","lat","lon","time","metric","value","unit","basis","confidence","source","note"];const out=[cols.join(",")].concat(DATA.rows.map(r=>cols.map(c=>csvCell(c==="code"?r.code:r[c])).join(","))).join("\n");const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["﻿"+out],{type:"text/csv"}));a.download="mapize-data.csv";a.click()};panel.appendChild(dl)}
+function table(I){const w=$("#tbl");w.textContent="";const box=el("div",{class:"tw"});const t=el("table");const hd=el("tr");[T.place,T.value,T.time,T.source].forEach(h=>hd.appendChild(el("th",null,h)));t.appendChild(el("thead")).appendChild(hd);
+ const tb=el("tbody");I.rs.forEach(r=>{const tr=el("tr");[r.place,r.value===null?"—":fmt(r.value)+(r.unit?" "+r.unit:""),r.time||"",(r.basis?"["+(T[r.basis]||r.basis)+"] ":"")+(r.source||"")].forEach(c=>tr.appendChild(el("td",null,c)));tb.appendChild(tr)});t.appendChild(tb);box.appendChild(t);w.appendChild(box)}
+panelStatic();render();
+})();
+</script>
+</body>
+</html>

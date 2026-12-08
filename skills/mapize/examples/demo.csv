@@ -1,0 +1,14 @@
+place,code,lat,lon,time,metric,value,unit,basis,confidence,source,note
+Egypt,EGY,,,2000,Demo score,2,0-5,judged,low,DEMO - illustrative only,not real data
+Sudan,SDN,,,2000,Demo score,3,0-5,judged,low,DEMO - illustrative only,not real data
+Libya,LBY,,,2000,Demo score,1,0-5,judged,low,DEMO - illustrative only,not real data
+Egypt,EGY,,,2020,Demo score,4,0-5,judged,low,DEMO - illustrative only,not real data
+Sudan,SDN,,,2020,Demo score,1,0-5,judged,low,DEMO - illustrative only,not real data
+Libya,LBY,,,2020,Demo score,2,0-5,judged,low,DEMO - illustrative only,not real data
+Ethiopia,ETH,,,2020,Demo score,,0-5,judged,,DEMO - illustrative only,blank value stays no data
+Germany,DEU,,,2020,Demo score,5,0-5,judged,low,DEMO - illustrative only,not real data
+Singapore,SGP,,,2020,Demo score,3,0-5,judged,low,DEMO - illustrative only,small country
+مصر,,,,2000,Demo change,-2,points,calculated,low,DEMO - illustrative only,Arabic name matching
+Brazil,,,,2000,Demo change,3,points,calculated,low,DEMO - illustrative only,
+Gummersbach,,51.03,7.57,2020,Demo change,1.5,points,reported,low,DEMO - illustrative only,point by lat/lon
+Atlantis,,,,2020,Demo change,9,points,reported,low,DEMO - illustrative only,unmatched on purpose

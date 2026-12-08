@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mapize</title>
+<style>
+:root{color-scheme:light;--bg:#f9f9f9;--surface:#fff;--ink:#191919;--ink2:#666;--line:#e7e7e7;--axis:#c2c2c2;--accent:#257de0;--ok:#006c10;--bad:#dc3c3d}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#0b0b0b;--surface:#191919;--ink:#efefef;--ink2:#9c9c9c;--line:#303030;--axis:#474747;--accent:#338ced;--ok:#53c556;--bad:#eb6263}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:20px}
+header{display:flex;align-items:center;gap:12px;justify-content:space-between;margin-bottom:12px}
+h1{font-size:22px;margin:0}
+h2{font-size:16px;margin:0 0 8px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+label{display:block;font-size:13px;color:var(--ink2);margin:10px 0 4px}
+input,select,textarea,button{font:inherit;color:var(--ink);background:var(--surface);border:1px solid var(--axis);border-radius:8px;padding:8px 10px}
+input,select,textarea{width:100%}
+textarea{min-height:200px;resize:vertical}
+button{cursor:pointer}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--ink2);font-size:13px}
+.err{color:var(--bad);margin-top:8px;white-space:pre-wrap}
+.ok{color:var(--ok)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:10px}
+.opt{border:1px solid var(--axis);border-radius:10px;padding:10px;cursor:pointer;text-align:start}
+.opt[aria-pressed="true"]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.opt b{display:block}
+.tag{display:inline-block;font-size:11px;padding:0 6px;border:1px solid var(--axis);border-radius:9px;color:var(--ink2);margin-inline-end:4px}
+iframe{width:100%;height:660px;border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+a{color:var(--accent)}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header><h1 id="t_title">Mapize</h1>
+ <div class="row"><select id="lang" style="width:auto" aria-label="Language"><option value="en">English</option><option value="ar">العربية</option></select><button id="logout" hidden></button></div></header>
+<p class="muted" id="t_tag"></p>
+
+<section id="s_auth" class="card" hidden>
+ <h2 id="t_auth"></h2>
+ <label for="email" id="t_email"></label><input id="email" type="email" autocomplete="username">
+ <label for="pw" id="t_pw"></label><input id="pw" type="password" autocomplete="current-password">
+ <div id="invite_row" hidden><label for="invite" id="t_invite"></label><input id="invite" type="text"></div>
+ <div class="row" style="margin-top:12px"><button class="primary" id="b_login"></button><button id="b_signup"></button></div>
+ <p class="muted" id="t_pwnote"></p>
+ <div class="err" id="e_auth" role="alert"></div>
+</section>
+
+<section id="s_key" class="card" hidden>
+ <h2 id="t_prov"></h2>
+ <div class="row"><div style="flex:1;min-width:220px"><label for="provider" id="t_provider"></label><select id="provider"></select></div>
+ <div style="flex:1;min-width:220px"><label for="model" id="t_model"></label><input id="model" type="text" autocomplete="off"></div></div>
+ <label for="apikey" id="t_key"></label><input id="apikey" type="password" autocomplete="off" spellcheck="false">
+ <p class="muted"><a id="keylink" target="_blank" rel="noopener noreferrer"></a> <span id="t_keynote"></span></p>
+ <div class="row"><button class="primary" id="b_keyok"></button></div>
+ <div class="err" id="e_key" role="alert"></div>
+</section>
+
+<section id="s_work" hidden>
+ <div class="card">
+  <div class="row" style="justify-content:space-between"><h2 id="t_input"></h2><span class="muted"><span id="t_using"></span> <b id="using"></b> <button id="b_change"></button></span></div>
+  <textarea id="input" spellcheck="false"></textarea>
+  <div class="row" style="margin-top:8px"><input id="file" type="file" accept=".txt,.md,.csv,.json" style="width:auto"><button class="primary" id="b_analyze"></button><span class="muted" id="count"></span></div>
+  <div class="err" id="e_work" role="alert"></div>
+ </div>
+ <div class="card" id="s_metrics" hidden>
+  <h2 id="t_metrics"></h2><p class="muted" id="gate"></p>
+  <div class="grid" id="metrics"></div>
+  <label for="custom" id="t_custom"></label><input id="custom" type="text" maxlength="120">
+  <div class="row" style="margin-top:10px"><button class="primary" id="b_build"></button></div>
+  <div class="err" id="e_build" role="alert"></div>
+ </div>
+ <div class="card" id="s_map" hidden>
+  <div class="row" style="justify-content:space-between"><h2 id="t_map"></h2><button id="b_dl"></button></div>
+  <iframe id="frame" title="map" sandbox="allow-scripts allow-downloads"></iframe>
+ </div>
+</section>
+<p class="muted" id="t_foot"></p>
+</div>
+
+<script>
+"use strict";
+const API="__API_BASE__"||new URL("mapize-api",location.href).href;
+const ISO=__ISO_JSON__;
+const MAP_TEMPLATE=__MAP_TEMPLATE_JSON__;
+const TOPO_URL="https://cdn.jsdelivr.net/npm/world-atlas@2/countries-50m.json";
+const CONFIG={inviteRequired:__INVITE_REQUIRED__};
+const PROVIDERS={
+ gemini:{name:"Google Gemini",free:true,model:"gemini-2.5-flash",url:"https://aistudio.google.com/apikey"},
+ groq:{name:"Groq",free:true,model:"llama-3.3-70b-versatile",url:"https://console.groq.com/keys"},
+ openrouter:{name:"OpenRouter (free models)",free:true,model:"meta-llama/llama-3.3-70b-instruct:free",url:"https://openrouter.ai/keys"},
+ mistral:{name:"Mistral",free:true,model:"mistral-small-latest",url:"https://console.mistral.ai/api-keys"},
+ openai:{name:"OpenAI (your own key)",free:false,model:"gpt-4o-mini",url:"https://platform.openai.com/api-keys"},
+ anthropic:{name:"Anthropic (your own key)",free:false,model:"claude-haiku-5-5",url:"https://console.anthropic.com/settings/keys"}
+};
+const S={en:{
+ tag:"Turn any text into numbers on a world map. Paste your text, pick a metric, get a map.",auth:"Sign in",email:"Email",pw:"Password",invite:"Invite code",login:"Log in",signup:"Create account",
+ pwnote:"Your password is stretched in your browser before it is sent. There is no password reset in this version.",logout:"Log out",
+ prov:"Your AI provider",provider:"Provider",model:"Model (editable, provider models change)",key:"Your API key",keynote:"Free-tier availability and limits are set by each provider. Your key is sent over HTTPS with each request and used only to call your provider. The workflow does not save it, but n8n may keep a technical copy of the request for up to about an hour before deleting it. In your browser it stays in this tab only.",
+ getkey:"Get a key",keyok:"Continue",input:"Your text or data",using:"Using",change:"Change",analyze:"Analyze",chars:"characters",
+ metrics:"Choose what to map",custom:"Or describe your own metric (optional)",build:"Build map",map:"Your map",dl:"Download map (HTML)",
+ foot:"Works only from the text you provide: it does not search the web. Check numbers against your sources.",notmappable:"This input has no places that can be mapped",working:"Working…",
+ errkey:"Enter an API key",errinput:"Paste some text first",errmetric:"Choose a metric first",errpw:"Password must be at least 10 characters",erremail:"Enter a valid email",
+ how:"How",needs:"Needs",weak:"Weakness"
+},ar:{
+ tag:"حوّل أي نص إلى أرقام على خريطة العالم. الصق نصك، اختر مؤشرًا، واحصل على خريطة.",auth:"تسجيل الدخول",email:"البريد الإلكتروني",pw:"كلمة المرور",invite:"رمز الدعوة",login:"دخول",signup:"إنشاء حساب",
+ pwnote:"تُعالَج كلمة المرور في متصفحك قبل إرسالها. لا توجد استعادة لكلمة المرور في هذه النسخة.",logout:"خروج",
+ prov:"مزوّد الذكاء الاصطناعي",provider:"المزوّد",model:"النموذج (قابل للتعديل)",key:"مفتاح API الخاص بك",keynote:"توفّر الباقات المجانية وحدودها يحددها كل مزوّد. يُرسَل مفتاحك عبر HTTPS مع كل طلب ويُستخدم فقط للاتصال بمزوّدك. لا يحفظه المسار، لكن قد يحتفظ n8n بنسخة تقنية من الطلب لمدة تصل إلى نحو ساعة قبل حذفها. وفي متصفحك يبقى في هذه الصفحة فقط.",
+ getkey:"احصل على مفتاح",keyok:"متابعة",input:"نصك أو بياناتك",using:"المزوّد:",change:"تغيير",analyze:"تحليل",chars:"حرفًا",
+ metrics:"اختر ما تريد رسمه",custom:"أو صف مؤشرك الخاص (اختياري)",build:"أنشئ الخريطة",map:"خريطتك",dl:"تحميل الخريطة (HTML)",
+ foot:"يعمل من النص الذي تقدمه فقط ولا يبحث في الإنترنت. راجع الأرقام مع مصادرك.",notmappable:"هذا المدخل لا يحتوي أماكن يمكن رسمها",working:"جارٍ العمل…",
+ errkey:"أدخل مفتاح API",errinput:"الصق نصًا أولًا",errmetric:"اختر مؤشرًا أولًا",errpw:"كلمة المرور 10 أحرف على الأقل",erremail:"أدخل بريدًا صحيحًا",
+ how:"الطريقة",needs:"يحتاج",weak:"نقطة الضعف"
+}};
+const $=s=>document.querySelector(s);
+const st={lang:"en",token:null,email:null,provider:"gemini",model:"",key:"",analysis:null,metric:null,result:null};
+const mem={};
+const store={get(k){try{return sessionStorage.getItem(k)}catch(e){return mem[k]||null}},set(k,v){try{sessionStorage.setItem(k,v)}catch(e){mem[k]=v}},del(k){try{sessionStorage.removeItem(k)}catch(e){delete mem[k]}}};
+const T=()=>S[st.lang];
+function setText(id,v){const e=$("#"+id);if(e)e.textContent=v}
+function applyLang(){const t=T();document.documentElement.lang=st.lang;document.body.dir=st.lang==="ar"?"rtl":"ltr";
+ const m={t_tag:"tag",t_auth:"auth",t_email:"email",t_pw:"pw",t_invite:"invite",b_login:"login",b_signup:"signup",t_pwnote:"pwnote",logout:"logout",t_prov:"prov",t_provider:"provider",t_model:"model",t_key:"key",t_keynote:"keynote",b_keyok:"keyok",t_input:"input",t_using:"using",b_change:"change",b_analyze:"analyze",t_metrics:"metrics",t_custom:"custom",b_build:"build",t_map:"map",b_dl:"dl",t_foot:"foot"};
+ for(const id in m)setText(id,t[m[id]]);setText("keylink",t.getkey);updateCount();if(st.analysis)renderMetrics()}
+function show(which){for(const id of["s_auth","s_key","s_work"])$("#"+id).hidden=id!==which;$("#logout").hidden=which==="s_auth"}
+function busy(btn,on){btn.disabled=on;if(on){btn.dataset.l=btn.textContent;btn.textContent=T().working}else if(btn.dataset.l)btn.textContent=btn.dataset.l}
+async function api(action,payload){
+ const r=await fetch(API,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(Object.assign({action},payload))});
+ let j;try{j=await r.json()}catch(e){throw new Error("Server answered with an unreadable response ("+r.status+")")}
+ if(!j.ok)throw new Error(j.error||("Error "+r.status));return j}
+async function kdf(email,pw){const enc=new TextEncoder();const km=await crypto.subtle.importKey("raw",enc.encode(pw),"PBKDF2",false,["deriveBits"]);
+ const bits=await crypto.subtle.deriveBits({name:"PBKDF2",hash:"SHA-256",salt:enc.encode("mapize:"+email),iterations:210000},km,256);
+ return[...new Uint8Array(bits)].map(b=>b.toString(16).padStart(2,"0")).join("")}
+async function auth(kind){const t=T(),email=$("#email").value.trim().toLowerCase(),pw=$("#pw").value;$("#e_auth").textContent="";
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){$("#e_auth").textContent=t.erremail;return}
+ if(kind==="signup"&&pw.length<10){$("#e_auth").textContent=t.errpw;return}
+ const b=$(kind==="login"?"#b_login":"#b_signup");busy(b,true);
+ try{const h=await kdf(email,pw);const j=await api(kind,{email,pw:h,invite:$("#invite").value.trim()});
+  st.token=j.token;st.email=email;store.set("mz_token",j.token);store.set("mz_email",email);$("#pw").value="";afterAuth()}
+ catch(e){$("#e_auth").textContent=e.message}finally{busy(b,false)}}
+function afterAuth(){if(st.key)show("s_work");else show("s_key")}
+function fillProviders(){const sel=$("#provider");sel.textContent="";for(const k in PROVIDERS){const o=document.createElement("option");o.value=k;o.textContent=PROVIDERS[k].name+(PROVIDERS[k].free?" · free tier":"");sel.appendChild(o)}sel.value=st.provider;pickProvider()}
+function pickProvider(){st.provider=$("#provider").value;$("#model").value=PROVIDERS[st.provider].model;const a=$("#keylink");a.href=PROVIDERS[st.provider].url}
+function keyOk(){const t=T();$("#e_key").textContent="";const k=$("#apikey").value.trim();if(k.length<8){$("#e_key").textContent=t.errkey;return}
+ st.key=k;st.model=$("#model").value.trim()||PROVIDERS[st.provider].model;$("#apikey").value="";$("#using").textContent=PROVIDERS[st.provider].name+" · "+st.model;show("s_work")}
+function updateCount(){setText("count",$("#input").value.length.toLocaleString()+" "+T().chars)}
+$("#file").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;if(f.size>400000){$("#e_work").textContent="File too large (max 400 KB of text)";return}$("#input").value=await f.text();updateCount()});
+$("#input").addEventListener("input",updateCount);
+function llmPayload(){return{token:st.token,provider:st.provider,model:st.model,apiKey:st.key,lang:st.lang,input:$("#input").value}}
+async function analyze(){const t=T();$("#e_work").textContent="";if(!$("#input").value.trim()){$("#e_work").textContent=t.errinput;return}
+ const b=$("#b_analyze");busy(b,true);$("#s_map").hidden=true;
+ try{const j=await api("propose",llmPayload());st.analysis=j;st.metric=null;renderMetrics()}
+ catch(e){$("#e_work").textContent=e.message;if(/sign in|session/i.test(e.message))logout()}finally{busy(b,false)}}
+function renderMetrics(){const a=st.analysis,t=T(),box=$("#metrics");box.textContent="";$("#s_metrics").hidden=false;
+ $("#gate").textContent=a.mappable?(a.reason||""):(t.notmappable+(a.reason?": "+a.reason:""));
+ $("#b_build").disabled=!a.mappable;if(!a.mappable)return;
+ a.metrics.forEach((m,i)=>{const d=document.createElement("button");d.type="button";d.className="opt";d.setAttribute("aria-pressed",String(st.metric===m));
+  const b=document.createElement("b");b.textContent=m.name;d.appendChild(b);
+  const tg=document.createElement("span");tg.className="tag";tg.textContent=m.type;d.appendChild(tg);
+  const tg2=document.createElement("span");tg2.className="tag";tg2.textContent=m.map;d.appendChild(tg2);
+  for(const[k,l]of[["how",t.how],["needs",t.needs],["weakness",t.weak]]){const p=document.createElement("div");p.className="muted";p.textContent=l+": "+m[k];d.appendChild(p)}
+  d.onclick=()=>{st.metric=m;$("#custom").value="";renderMetrics()};box.appendChild(d)})}
+async function build(){const t=T();$("#e_build").textContent="";let m=st.metric;const c=$("#custom").value.trim();
+ if(c)m={id:"custom",name:c,type:"score",how:c,needs:"",weakness:"",map:"choropleth"};
+ if(!m){$("#e_build").textContent=t.errmetric;return}
+ const b=$("#b_build");busy(b,true);
+ try{const j=await api("build",Object.assign(llmPayload(),{metric:m}));st.result=j;await renderMap(j)}
+ catch(e){$("#e_build").textContent=e.message}finally{busy(b,false)}}
+const norm=s=>String(s||"").normalize("NFKC").trim().toLowerCase().replace(/^the /,"").replace(/\s+/g," ");
+let topoCache=null;
+async function renderMap(j){
+ if(!topoCache){const r=await fetch(TOPO_URL);if(!r.ok)throw new Error("Could not load the world map data");topoCache=await r.text()}
+ const by={};for(const k in ISO.by_key)by[norm(k)]=ISO.by_key[k];for(const k in ISO.atlas_names)if(!(norm(ISO.atlas_names[k]) in by))by[norm(ISO.atlas_names[k])]=k;
+ const rows=[],unmapped=[];
+ for(const r of j.rows){let key=null;for(const c of[r.code,r.place]){if(c&&by[norm(c)]){key=by[norm(c)];break}}
+  const lat=typeof r.lat==="number"?r.lat:null,lon=typeof r.lon==="number"?r.lon:null;
+  const row=Object.assign({},r,{key,lat,lon,metric:j.meta.metric||j.meta.title});
+  if(key===null&&lat===null){unmapped.push({place:r.place||r.code||"?",reason:"name not recognised as a country and no lat/lon"});continue}rows.push(row)}
+ const data={meta:{title:j.meta.title,subtitle:j.meta.subtitle,type:j.meta.type,metric:null,lang:st.lang,rtl:st.lang==="ar",rubric:j.meta.rubric||""},rows,unmapped};
+ const esc=s=>s.replace(/<\//g,"<\\/");
+ const html=MAP_TEMPLATE.split("__TITLE__").join(String(j.meta.title).replace(/</g,"&lt;")).split("__DATA_JSON__").join(esc(JSON.stringify(data))).split("__TOPO_JSON__").join(esc(topoCache));
+ $("#s_map").hidden=false;$("#frame").srcdoc=html;st.html=html;$("#s_map").scrollIntoView({behavior:"smooth"})}
+$("#b_dl").onclick=()=>{const a=document.createElement("a");a.href=URL.createObjectURL(new Blob([st.html],{type:"text/html"}));a.download="mapize-map.html";a.click()};
+function logout(){st.token=null;st.key="";st.analysis=null;store.del("mz_token");store.del("mz_email");$("#s_metrics").hidden=true;$("#s_map").hidden=true;show("s_auth")}
+$("#lang").onchange=e=>{st.lang=e.target.value;applyLang()};
+$("#b_login").onclick=()=>auth("login");$("#b_signup").onclick=()=>auth("signup");$("#logout").onclick=logout;
+$("#provider").onchange=pickProvider;$("#b_keyok").onclick=keyOk;$("#b_change").onclick=()=>show("s_key");
+$("#b_analyze").onclick=analyze;$("#b_build").onclick=build;
+$("#pw").addEventListener("keydown",e=>{if(e.key==="Enter")auth("login")});
+$("#invite_row").hidden=!CONFIG.inviteRequired;
+fillProviders();applyLang();
+const tk=store.get("mz_token");if(tk){st.token=tk;st.email=store.get("mz_email");show("s_key")}else show("s_auth");
+</script>
+</body>
+</html>
